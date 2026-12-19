@@ -1,0 +1,29 @@
+name: Routine B - Apply
+on:
+  repository_dispatch:
+    types: [approved-by-human]
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/draft-change
+      - name: Read draft proposal
+        id: proposal
+        run: |
+          echo "proposal_content<<EOF" >> $GITHUB_OUTPUT
+          cat draft-proposal.md >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+      - name: Update changelog
+        run: |
+          echo "Approved and applied: ${{ steps.proposal.outputs.proposal_content }} on $(date +%Y-%m-%d)" >> CHANGELOG.md
+      - name: Commit and push
+        run: |
+          git config user.name "Claude"
+          git config user.email "claude@anthropic.com"
+          git add CHANGELOG.md
+          git commit -m "Apply approved change"
+          git push

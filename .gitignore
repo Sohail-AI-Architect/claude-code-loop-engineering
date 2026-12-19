@@ -1,0 +1,18 @@
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Local Claude worktree residue
+.claude/worktrees/
+
+# Local env files (none required)
+.env
+.env.*
+!.env.example

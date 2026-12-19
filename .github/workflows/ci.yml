@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pytest pyyaml
+
+      - name: Python compile (all project .py files)
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import py_compile
+          import sys
+
+          files = sorted(Path('projects').rglob('*.py'))
+          if not files:
+              print('No Python files found')
+              sys.exit(1)
+          for f in files:
+              py_compile.compile(str(f), doraise=True)
+              print(f'py_compile OK: {f.as_posix()}')
+          print(f'Compiled {len(files)} Python files.')
+          PY
+
+      - name: Pytest (selected safe projects only)
+        run: |
+          python -m pytest -q projects/02-fix-tests
+          python -m pytest -q projects/05-codify-workflow
+
+      - name: Docs and encoding sanity checks
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import sys
+          import yaml
+
+          required = [
+              'README.md',
+              'LICENSE',
+              '.env.example',
+              '.gitattributes',
+              '.gitignore',
+              '.github/workflows/ci.yml',
+              'projects/01-watch-loop/README.md',
+              'projects/02-fix-tests/README.md',
+              'projects/03-morning-brief/README.md',
+              'projects/04-fix-loop-checker/README.md',
+              'projects/05-codify-workflow/README.md',
+              'projects/06-doorbell-loop/README.md',
+              'projects/07-break-it-on-purpose/README.md',
+              'projects/08-daily-loop/README.md',
+              'projects/09-rehearse-routine/README.md',
+              'projects/10-secrets-drill/README.md',
+              'projects/11-two-routine-gate/README.md',
+              'projects/12-dreaming-loop/README.md',
+              'projects/01-watch-loop/done.txt',
+              'projects/03-morning-brief/progress.md',
+              'projects/07-break-it-on-purpose/observability.md',
+              'projects/06-doorbell-loop/.github/workflows/claude-review.yml',
+              'projects/09-rehearse-routine/.github/workflows/summary-routine.yml',
+              'projects/10-secrets-drill/.github/workflows/secrets-drill.yml',
+              'projects/11-two-routine-gate/.github/workflows/routine-a.yml',
+              'projects/11-two-routine-gate/.github/workflows/routine-b.yml',
+          ]
+
+          errors = []
+          for name in required:
+              p = Path(name)
+              if not p.exists():
+                  errors.append(f'MISSING: {name}')
+              elif p.stat().st_size == 0:
+                  errors.append(f'EMPTY: {name}')
+
+          # Hygiene/encoding scan for text files
+          text_suffixes = {'.md', '.py', '.yml', '.yaml', '.txt', '.sh', '.gitignore', '.gitattributes', '.example'}
+          for p in sorted(Path('.').rglob('*')):
+              if not p.is_file():
+                  continue
+              if '.git' in p.parts:
+                  continue
+              if p.suffix.lower() not in text_suffixes and p.name not in {'.gitignore', '.gitattributes', '.env.example', 'LICENSE'}:
+                  continue
+              b = p.read_bytes()
+              try:
+                  text = b.decode('utf-8')
+              except UnicodeDecodeError as e:
+                  errors.append(f'NOT_UTF8: {p.as_posix()}: {e}')
+                  continue
+              if '\ufffd' in text:
+                  errors.append(f'MOJIBAKE_REPLACEMENT_CHAR: {p.as_posix()}')
+              if b'\x00' in b:
+                  errors.append(f'NUL_BYTE: {p.as_posix()}')
+              if b.startswith(b'\xef\xbb\xbf'):
+                  errors.append(f'BOM: {p.as_posix()}')
+              if b'\r\n' in b:
+                  errors.append(f'CRLF: {p.as_posix()}')
+
+          # YAML parse for all workflow YAML files
+          for wf in sorted(Path('.').rglob('*.yml')):
+              if '.git' in wf.parts:
+                  continue
+              try:
+                  data = yaml.safe_load(wf.read_text(encoding='utf-8'))
+              except Exception as e:
+                  errors.append(f'YAML_PARSE_ERROR: {wf.as_posix()}: {e}')
+                  continue
+              if wf.name == 'ci.yml' and wf.as_posix() == '.github/workflows/ci.yml':
+                  if not isinstance(data, dict) or 'jobs' not in data:
+                      errors.append(f'YAML_INVALID_OR_MISSING_JOBS: {wf.as_posix()}')
+
+          # Markdown heading sanity (skip plain-text evidence prompt files)
+          skip_heading = {
+              'projects/07-break-it-on-purpose/prompt.md',
+              'projects/03-morning-brief/prompt.md',
+          }
+          for md in sorted(Path('.').rglob('*.md')):
+              if '.git' in md.parts:
+                  continue
+              rel = md.as_posix()
+              if rel in skip_heading:
+                  continue
+              text = md.read_text(encoding='utf-8')
+              if not any(line.startswith('#') for line in text.splitlines()):
+                  errors.append(f'MARKDOWN_NO_HEADING: {rel}')
+
+          if errors:
+              print('FAILED')
+              for e in errors:
+                  print(' -', e)
+              sys.exit(1)
+
+          print('OK: monorepo hygiene, encoding, YAML, and structure checks passed')
+          print(f'Checked {len(required)} required files.')
+          PY

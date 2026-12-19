@@ -1,0 +1,23 @@
+name: Routine A - Draft Change
+on:
+  workflow_dispatch:
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create draft branch
+        run: git checkout -b claude/draft-change
+      - name: Write draft proposal
+        run: |
+          echo "# Draft Proposal" > draft-proposal.md
+          echo "Proposed: bump the version number in package.json to 2.0.0" >> draft-proposal.md
+      - name: Commit and push draft
+        run: |
+          git config user.name "Claude"
+          git config user.email "claude@anthropic.com"
+          git add draft-proposal.md
+          git commit -m "Draft: propose version bump to 2.0.0"
+          git push -u origin claude/draft-change

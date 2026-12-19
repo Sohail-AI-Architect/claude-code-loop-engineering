@@ -1,0 +1,20 @@
+name: Summarize Yesterday's Commits
+
+on:
+  workflow_dispatch:
+
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Claude Code summarization
+        uses: anthropics/claude-code-action@v1
+        with:
+          prompt: "Read the file yesterday-log.txt and summarize its contents onto a claude/summary branch."

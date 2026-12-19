@@ -1,0 +1,4 @@
+requests==2.25.1
+numpy==1.19.0
+pandas==1.2.0
+flask==1.0.2
