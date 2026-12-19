@@ -124,10 +124,11 @@ jobs:
                   if not isinstance(data, dict) or 'jobs' not in data:
                       errors.append(f'YAML_INVALID_OR_MISSING_JOBS: {wf.as_posix()}')
 
-          # Markdown heading sanity (skip plain-text evidence prompt files)
+          # Markdown heading sanity (skip plain-text evidence files preserved as-is)
           skip_heading = {
               'projects/07-break-it-on-purpose/prompt.md',
               'projects/03-morning-brief/prompt.md',
+              'projects/12-dreaming-loop/dreaming-state.md',
           }
           for md in sorted(Path('.').rglob('*.md')):
               if '.git' in md.parts:
