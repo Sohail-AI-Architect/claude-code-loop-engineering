@@ -8,6 +8,12 @@
 
 A curated monorepo of 12 hands-on projects that progress from simple watch loops and test-fixing to maker-checker review gates, failure drills, GitHub Actions routines, and governance-grade loop engineering.
 
+## What to try
+
+Use the progression map to choose an example. Read its stop conditions and verification steps before running the loop on a disposable project.
+
+[Inspect CI runs](https://github.com/Sohail-AI-Architect/claude-code-loop-engineering/actions)
+
 ## What This Repository Is
 
 This repo consolidates the **Claude Code loop engineering** series into one showcase monorepo. Each project is preserved in its own folder under `projects/` with its original README, evidence files, and (where applicable) intentionally buggy/demo workflow artifacts.
